@@ -1,6 +1,6 @@
 //! Scheduler Manager
 //!
-//! Scheduler management inspired by Linux Mint's scheduler and Omarchy's
+//! Scheduler management inspired by Linux Mint's scheduler and SigmaOS's
 //! scheduler utilities, supporting task scheduling, cron jobs, and automation.
 
 use sigmaos_component_core::{ComponentLifecycle, ComponentResult};
