@@ -17,7 +17,6 @@ extern crate alloc;
 use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::vec::Vec;
-use core::sync::atomic::{AtomicU64, Ordering};
 
 // EEVDF Scheduler - Earliest Eligible Virtual Deadline First
 // Linux 6.6+ inspired implementation for SigmaOS
@@ -279,8 +278,7 @@ impl EevdfScheduler {
 
     /// Complete a task
     pub fn complete_task(&mut self, pid: u64) -> Result<(), &'static str> {
-        let mut task = self.running_tasks.remove(&pid).ok_or("Task not found")?;
-        task.state = TaskState::Completed;
+        self.running_tasks.remove(&pid).ok_or("Task not found")?;
         Ok(())
     }
 

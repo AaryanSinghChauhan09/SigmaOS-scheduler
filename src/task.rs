@@ -2,8 +2,8 @@
 //!
 //! Defines schedulable tasks
 
-use crate::policy::SchedulerPolicy;
 use crate::affinity::CpuSet;
+use crate::policy::SchedulerPolicy;
 
 /// Task ID type
 pub type TaskId = u64;
@@ -24,7 +24,7 @@ pub struct Task {
     pub id: TaskId,
     pub pid: u32,
     pub tid: u32,
-    pub priority: i32, // nice value (-20 to 19)
+    pub priority: i32,            // nice value (-20 to 19)
     pub rt_priority: Option<i32>, // real-time priority (1-99)
     pub vruntime: u64,
     pub deadline: u64,
@@ -61,7 +61,7 @@ impl Task {
             sum_exec_runtime: 0,
         }
     }
-    
+
     /// Get time slice for task
     pub fn get_time_slice(&self) -> u64 {
         match self.policy {
@@ -86,17 +86,22 @@ impl Task {
             }
         }
     }
-    
+
     /// Check if task is real-time
     pub fn is_realtime(&self) -> bool {
-        matches!(self.policy, SchedulerPolicy::RealTimeFifo | SchedulerPolicy::RealTimeRoundRobin | SchedulerPolicy::Deadline)
+        matches!(
+            self.policy,
+            SchedulerPolicy::RealTimeFifo
+                | SchedulerPolicy::RealTimeRoundRobin
+                | SchedulerPolicy::Deadline
+        )
     }
-    
+
     /// Check if task is deadline
     pub fn is_deadline(&self) -> bool {
         self.policy == SchedulerPolicy::Deadline
     }
-    
+
     /// Update task statistics
     pub fn update_stats(&mut self, runtime_ns: u64) {
         self.sum_exec_runtime += runtime_ns;

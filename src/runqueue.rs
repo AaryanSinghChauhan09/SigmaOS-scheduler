@@ -2,8 +2,8 @@
 //!
 //! Per-CPU run queue for scheduling
 
-use crate::task::{Task, TaskId};
 use crate::policy::SchedulerPolicy;
+use crate::task::{Task, TaskId};
 use std::collections::BTreeMap;
 
 /// Runqueue
@@ -48,7 +48,7 @@ impl RunQueue {
             min_vruntime: 0,
         }
     }
-    
+
     /// Enqueue task
     pub fn enqueue(&mut self, task: Task) {
         match task.policy {
@@ -71,56 +71,61 @@ impl RunQueue {
         self.nr_running += 1;
         self.update_load();
     }
-    
+
     /// Dequeue task
     pub fn dequeue(&mut self, task_id: TaskId) -> bool {
         // Remove from appropriate queue
         let mut removed = false;
-        
+
         // CFS tasks
         if let Some((_, _)) = self.cfs_tasks.iter().find(|(_, &id)| id == task_id) {
-            if let Some(key) = self.cfs_tasks.iter().find(|(_, &id)| id == task_id).map(|(&k, _)| k) {
+            if let Some(key) = self
+                .cfs_tasks
+                .iter()
+                .find(|(_, &id)| id == task_id)
+                .map(|(&k, _)| k)
+            {
                 self.cfs_tasks.remove(&key);
                 removed = true;
             }
         }
-        
+
         // RT FIFO tasks
         if let Some(pos) = self.rt_fifo_tasks.iter().position(|&id| id == task_id) {
             self.rt_fifo_tasks.remove(pos);
             removed = true;
         }
-        
+
         // RT RR tasks
         if let Some(pos) = self.rt_rr_tasks.iter().position(|&id| id == task_id) {
             self.rt_rr_tasks.remove(pos);
             removed = true;
         }
-        
+
         // Deadline tasks
         if let Some(pos) = self.deadline_tasks.iter().position(|&id| id == task_id) {
             self.deadline_tasks.remove(pos);
             removed = true;
         }
-        
+
         // Idle tasks
         if let Some(pos) = self.idle_tasks.iter().position(|&id| id == task_id) {
             self.idle_tasks.remove(pos);
             removed = true;
         }
-        
+
         if removed {
             self.nr_running = self.nr_running.saturating_sub(1);
             self.update_load();
         }
-        
+
         removed
     }
-    
+
     /// Pick next task to run
     pub fn pick_next(&mut self) -> Option<TaskId> {
         // Priority order: Deadline > RT FIFO > RT RR > CFS > Idle
-        
+
         // Deadline tasks (earliest deadline first)
         if !self.deadline_tasks.is_empty() {
             // Sort by deadline
@@ -131,31 +136,31 @@ impl RunQueue {
             });
             return self.deadline_tasks.first().copied();
         }
-        
+
         // Real-time FIFO tasks (highest priority first)
         if !self.rt_fifo_tasks.is_empty() {
             return self.rt_fifo_tasks.first().copied();
         }
-        
+
         // Real-time RR tasks
         if !self.rt_rr_tasks.is_empty() {
             return self.rt_rr_tasks.first().copied();
         }
-        
+
         // CFS tasks (lowest vruntime first)
         if let Some((&vruntime, &task_id)) = self.cfs_tasks.iter().next() {
             self.min_vruntime = vruntime;
             return Some(task_id);
         }
-        
+
         // Idle tasks
         if !self.idle_tasks.is_empty() {
             return self.idle_tasks.first().copied();
         }
-        
+
         None
     }
-    
+
     /// Update load information
     pub(crate) fn update_load(&mut self) {
         self.load.runnable = self.nr_running;
@@ -163,7 +168,7 @@ impl RunQueue {
         // Simple moving average
         self.load.avg_load = (self.load.avg_load * 0.9) + (self.load.runnable as f32 * 0.1);
     }
-    
+
     /// Calculate total weight of tasks
     fn calculate_weight(&self) -> u64 {
         // Sum of task weights (nice value -> weight)

@@ -410,7 +410,7 @@ impl SchedExtManager {
     }
 
     /// Register a new task with the scheduler
-    pub fn task_init(&mut self, mut ctx: SchedExtTaskCtx) {
+    pub fn task_init(&mut self, ctx: SchedExtTaskCtx) {
         if ctx.is_realtime() {
             self.stats.rt_tasks_scheduled += 1;
         }

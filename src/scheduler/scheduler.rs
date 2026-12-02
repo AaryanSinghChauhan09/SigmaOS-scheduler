@@ -294,6 +294,11 @@ impl RoundRobinScheduler {
             quantum,
         }
     }
+
+    /// Configured round-robin time slice in scheduler ticks.
+    pub fn quantum(&self) -> u64 {
+        self.quantum
+    }
 }
 
 impl Scheduler for RoundRobinScheduler {

@@ -2,7 +2,7 @@
 //!
 //! CPU affinity mask management
 
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 
 /// CPU set (affinity mask)
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -19,7 +19,7 @@ impl CpuSet {
             num_cpus: 64, // Default max CPUs
         }
     }
-    
+
     /// Create new CPU set with specific CPUs
     pub fn new(num_cpus: usize) -> Self {
         let num_words = (num_cpus + 63) / 64;
@@ -28,7 +28,7 @@ impl CpuSet {
             num_cpus,
         }
     }
-    
+
     /// Set CPU in mask
     pub fn set_cpu(&mut self, cpu: usize) {
         if cpu < self.num_cpus {
@@ -39,7 +39,7 @@ impl CpuSet {
             }
         }
     }
-    
+
     /// Clear CPU from mask
     pub fn clear_cpu(&mut self, cpu: usize) {
         if cpu < self.num_cpus {
@@ -50,7 +50,7 @@ impl CpuSet {
             }
         }
     }
-    
+
     /// Check if CPU is in mask
     pub fn has_cpu(&self, cpu: usize) -> bool {
         if cpu >= self.num_cpus {
@@ -64,17 +64,20 @@ impl CpuSet {
             false
         }
     }
-    
+
     /// Check if mask is empty
     pub fn is_empty(&self) -> bool {
         self.bits.iter().all(|&word| word == 0)
     }
-    
+
     /// Get count of CPUs in mask
     pub fn count(&self) -> usize {
-        self.bits.iter().map(|&word| word.count_ones() as usize).sum()
+        self.bits
+            .iter()
+            .map(|&word| word.count_ones() as usize)
+            .sum()
     }
-    
+
     /// Get first CPU in mask
     pub fn first(&self) -> Option<usize> {
         for (word_idx, &word) in self.bits.iter().enumerate() {
@@ -88,7 +91,7 @@ impl CpuSet {
         }
         None
     }
-    
+
     /// Iterate over CPUs in mask
     pub fn iter(&self) -> CpuSetIter<'_> {
         CpuSetIter {
@@ -106,7 +109,7 @@ pub struct CpuSetIter<'a> {
 
 impl<'a> Iterator for CpuSetIter<'a> {
     type Item = usize;
-    
+
     fn next(&mut self) -> Option<Self::Item> {
         while self.current < self.cpu_set.num_cpus {
             if self.cpu_set.has_cpu(self.current) {
