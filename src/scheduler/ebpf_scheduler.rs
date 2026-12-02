@@ -263,7 +263,7 @@ pub struct ScheduleDecision {
 }
 
 /// Scheduler statistics
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct SchedulerStats {
     pub total_tasks_scheduled: u64,
     pub total_cpu_time_ns: u64,
@@ -271,19 +271,6 @@ pub struct SchedulerStats {
     pub migrations: u64,
     pub avg_latency_ns: u64,
     pub max_latency_ns: u64,
-}
-
-impl Default for SchedulerStats {
-    fn default() -> Self {
-        Self {
-            total_tasks_scheduled: 0,
-            total_cpu_time_ns: 0,
-            context_switches: 0,
-            migrations: 0,
-            avg_latency_ns: 0,
-            max_latency_ns: 0,
-        }
-    }
 }
 
 /// Scheduler errors

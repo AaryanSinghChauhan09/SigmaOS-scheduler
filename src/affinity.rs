@@ -22,7 +22,7 @@ impl CpuSet {
 
     /// Create new CPU set with specific CPUs
     pub fn new(num_cpus: usize) -> Self {
-        let num_words = (num_cpus + 63) / 64;
+        let num_words = num_cpus.div_ceil(64);
         Self {
             bits: vec![0; num_words],
             num_cpus,

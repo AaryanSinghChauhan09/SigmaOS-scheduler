@@ -14,6 +14,7 @@ pub mod preempt_rt;
 pub mod process;
 pub mod run_queue;
 pub mod sched_deadline;
+#[allow(clippy::module_inception)]
 pub mod scheduler;
 pub mod schedutil;
 pub mod sovereign;

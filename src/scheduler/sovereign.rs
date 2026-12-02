@@ -108,6 +108,12 @@ impl MLFQScheduler {
     }
 }
 
+impl Default for MLFQScheduler {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Scheduler for MLFQScheduler {
     fn add_thread(&mut self, thread: Box<dyn Thread>) -> Result<ThreadID, SchedulerError> {
         let id = thread.id();
@@ -136,10 +142,8 @@ impl Scheduler for MLFQScheduler {
         for queue_idx in 0..4 {
             if !self.queues[queue_idx].is_empty() {
                 self.current_queue.store(queue_idx, Ordering::SeqCst);
-                if let Some(ref thread_option) = self.queues[queue_idx].get(0) {
-                    if let Some(ref thread) = *thread_option {
-                        return Some(thread.id());
-                    }
+                if let Some(Some(ref thread)) = self.queues[queue_idx].first() {
+                    return Some(thread.id());
                 }
             }
         }
@@ -149,16 +153,14 @@ impl Scheduler for MLFQScheduler {
         let current = self.current_queue.load(Ordering::SeqCst);
         if current < 3 {
             for i in 0..self.queues[current].len() {
-                if let Some(ref thread_option) = self.queues[current].get(i) {
-                    if let Some(ref thread) = *thread_option {
-                        if thread.id() == id {
-                            let thread = self.queues[current].remove(i);
-                            let next_queue = current + 1;
-                            if next_queue < 4 {
-                                self.queues[next_queue].push(thread);
-                            }
-                            return Ok(());
+                if let Some(Some(ref thread)) = self.queues[current].get(i) {
+                    if thread.id() == id {
+                        let thread = self.queues[current].remove(i);
+                        let next_queue = current + 1;
+                        if next_queue < 4 {
+                            self.queues[next_queue].push(thread);
                         }
+                        return Ok(());
                     }
                 }
             }
@@ -235,6 +237,12 @@ impl SimpleRealTimeScheduler {
             rt_queue: Vec::new(),
             next_id: AtomicUsize::new(1000),
         }
+    }
+}
+
+impl Default for SimpleRealTimeScheduler {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

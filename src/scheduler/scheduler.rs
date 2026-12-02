@@ -7,7 +7,6 @@ use core::result::Result::{self, Err, Ok};
 use core::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 /// OOP-based Scheduler for SigmaOS
 /// Implements process/thread scheduling using Linux & BSD inspired task states and workload classifications.
-
 /// Schedulable trait (OOP interface)
 pub trait Schedulable {
     /// Get priority

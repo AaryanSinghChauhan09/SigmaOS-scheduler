@@ -13,6 +13,12 @@ pub struct RealtimeScheduler {
     pub rr_time_slice: u64,
 }
 
+impl Default for RealtimeScheduler {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl RealtimeScheduler {
     /// Create new realtime scheduler
     pub fn new() -> Self {
@@ -80,11 +86,9 @@ impl RealtimeScheduler {
         task.update_stats(runtime_ns);
 
         // For RR tasks, check if time slice expired
-        if task.policy == SchedulerPolicy::RealTimeRoundRobin {
-            if runtime_ns >= self.rr_time_slice {
-                // Requeue task
-                self.enqueue_task(task);
-            }
+        if task.policy == SchedulerPolicy::RealTimeRoundRobin && runtime_ns >= self.rr_time_slice {
+            // Requeue task
+            self.enqueue_task(task);
         }
     }
 

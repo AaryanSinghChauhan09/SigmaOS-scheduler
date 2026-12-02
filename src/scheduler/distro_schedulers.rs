@@ -131,7 +131,7 @@ impl PdsScheduler {
     }
 
     pub fn pick_next_task(&mut self) -> Option<SchedTask> {
-        for (_prio, queue) in self.runqueues.iter_mut() {
+        for queue in self.runqueues.values_mut() {
             if !queue.is_empty() {
                 return Some(queue.remove(0));
             }
@@ -383,7 +383,7 @@ impl FairShareScheduler {
     }
 
     pub fn pick_next_task(&mut self) -> Option<SchedTask> {
-        for (_uid, queue) in self.user_shares.iter_mut() {
+        for queue in self.user_shares.values_mut() {
             if !queue.is_empty() {
                 return Some(queue.remove(0));
             }

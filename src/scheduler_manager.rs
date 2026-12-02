@@ -19,7 +19,7 @@ pub enum ScheduleFrequency {
 }
 
 impl ScheduleFrequency {
-    pub fn from_str(s: &str) -> Option<Self> {
+    pub fn parse(s: &str) -> Option<Self> {
         match s.to_lowercase().as_str() {
             "once" => Some(ScheduleFrequency::Once),
             "hourly" => Some(ScheduleFrequency::Hourly),
@@ -52,7 +52,7 @@ pub enum ScheduleStatus {
 }
 
 impl ScheduleStatus {
-    pub fn from_str(s: &str) -> Option<Self> {
+    pub fn parse(s: &str) -> Option<Self> {
         match s.to_lowercase().as_str() {
             "pending" => Some(ScheduleStatus::Pending),
             "running" => Some(ScheduleStatus::Running),
@@ -357,11 +357,11 @@ mod tests {
     #[test]
     fn test_schedule_frequency_from_str() {
         assert_eq!(
-            ScheduleFrequency::from_str("daily"),
+            ScheduleFrequency::parse("daily"),
             Some(ScheduleFrequency::Daily)
         );
         assert_eq!(
-            ScheduleFrequency::from_str("weekly"),
+            ScheduleFrequency::parse("weekly"),
             Some(ScheduleFrequency::Weekly)
         );
     }
@@ -369,11 +369,11 @@ mod tests {
     #[test]
     fn test_schedule_status_from_str() {
         assert_eq!(
-            ScheduleStatus::from_str("pending"),
+            ScheduleStatus::parse("pending"),
             Some(ScheduleStatus::Pending)
         );
         assert_eq!(
-            ScheduleStatus::from_str("completed"),
+            ScheduleStatus::parse("completed"),
             Some(ScheduleStatus::Completed)
         );
     }
@@ -429,7 +429,7 @@ mod tests {
     fn test_list_by_frequency() {
         let manager = SchedulerManager::new();
         let daily = manager.list_by_frequency(ScheduleFrequency::Daily);
-        assert!(daily.len() > 0);
+        assert!(!daily.is_empty());
     }
 
     #[test]

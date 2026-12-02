@@ -173,6 +173,12 @@ impl EnergyAwareScheduler {
     }
 }
 
+impl Default for EnergyAwareScheduler {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[cfg(test)]
 #[cfg(test)]
 mod tests {

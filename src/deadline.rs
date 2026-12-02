@@ -11,6 +11,12 @@ pub struct DeadlineScheduler {
     pub runtime_budget: u64,
 }
 
+impl Default for DeadlineScheduler {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl DeadlineScheduler {
     /// Create new deadline scheduler
     pub fn new() -> Self {

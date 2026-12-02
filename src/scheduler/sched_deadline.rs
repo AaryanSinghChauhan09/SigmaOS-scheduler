@@ -40,7 +40,7 @@ impl DeadlineScheduler {
         let mut total = 0u64;
         for t in &self.tasks {
             if t.period_ns > 0 {
-                total += (t.runtime_ns * 100) / t.period_ns;
+                total += (t.runtime_ns * 100).checked_div(t.period_ns).unwrap_or(0);
             }
         }
         total as u32
@@ -87,11 +87,12 @@ impl DeadlineScheduler {
         let mut earliest_deadline = u64::MAX;
 
         for (idx, t) in self.tasks.iter().enumerate() {
-            if !t.is_throttled && t.remaining_budget_ns > 0 {
-                if t.current_absolute_deadline_ns < earliest_deadline {
-                    earliest_deadline = t.current_absolute_deadline_ns;
-                    earliest_idx = Some(idx);
-                }
+            if !t.is_throttled
+                && t.remaining_budget_ns > 0
+                && t.current_absolute_deadline_ns < earliest_deadline
+            {
+                earliest_deadline = t.current_absolute_deadline_ns;
+                earliest_idx = Some(idx);
             }
         }
 

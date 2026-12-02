@@ -105,11 +105,11 @@ impl NumaLoadBalancer {
         // Find a task on max_node with low memory locality or preferred_node == min_node
         let mut chosen_task_idx: Option<usize> = None;
         for (idx, t) in tasks.iter().enumerate() {
-            if t.current_node == max_node {
-                if t.preferred_node == min_node || t.memory_locality_score < 50 {
-                    chosen_task_idx = Some(idx);
-                    break;
-                }
+            if t.current_node == max_node
+                && (t.preferred_node == min_node || t.memory_locality_score < 50)
+            {
+                chosen_task_idx = Some(idx);
+                break;
             }
         }
 

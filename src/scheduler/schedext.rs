@@ -324,7 +324,7 @@ impl SchedExtRusty {
     }
 
     /// Balance load across domains — migrate tasks if imbalanced
-    pub fn rebalance(&mut self, domains: &mut Vec<SchedExtDomain>) {
+    pub fn rebalance(&mut self, domains: &mut [SchedExtDomain]) {
         if domains.is_empty() {
             return;
         }
@@ -372,6 +372,12 @@ pub struct SchedExtStats {
     pub total_migrations: u64,
     pub latency_sensitive_boosts: u64,
     pub rt_tasks_scheduled: u64,
+}
+
+impl Default for SchedExtManager {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl SchedExtManager {
