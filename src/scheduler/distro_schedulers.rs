@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS Comprehensive Multi-Distro CPU Schedulers
 // Inspired by Linux kernel (EEVDF, CFS, BORE, PDS, MuQSS, BFS, CacULE, EAS, SCHED_DEADLINE, SCHED_EXT)
 // and BSD OS distributions (FreeBSD ULE, 4.4BSD Decay, OpenBSD Fair Share FSS, DragonFly BSD LWKT Work-Stealing).

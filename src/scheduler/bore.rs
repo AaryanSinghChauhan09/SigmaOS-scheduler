@@ -1,5 +1,5 @@
 //! SigmaOS — BORE Burst-Oriented Response Enhancer Scheduler
-//! SPDX-License-Identifier: MIT OR GPL-2.0
+//! SPDX-License-Identifier: GPL-3.0-or-later
 //! Inspired by Masahito Suzuki's BORE patch for Linux CFS
 //! Reference: https://github.com/firelzrd/bore-scheduler
 //!
