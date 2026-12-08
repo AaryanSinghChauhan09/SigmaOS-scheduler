@@ -487,14 +487,21 @@ impl SchedExtManager {
         &self.stats
     }
 
-    /// Set active scheduling policy  
-    pub fn set_policy(&mut self, policy: &str) {
-        self.active_policy = String::from(policy);
+    /// Set active scheduling policy. Only policies with a real
+    /// implementation in this manager are accepted.
+    pub fn set_policy(&mut self, policy: &str) -> Result<(), String> {
+        if Self::available_policies().contains(&policy) {
+            self.active_policy = String::from(policy);
+            Ok(())
+        } else {
+            Err(format!("unsupported scheduling policy: {policy}"))
+        }
     }
 
-    /// Get list of available scheduling policies
+    /// Scheduling policies this manager actually implements
+    /// (`lavd` deadline scheduling and `rusty` load balancing).
     pub fn available_policies() -> Vec<&'static str> {
-        vec!["lavd", "rusty", "cfs-compat", "deadline", "idle"]
+        vec!["lavd", "rusty"]
     }
 }
 
@@ -591,5 +598,12 @@ mod tests {
         let policies = SchedExtManager::available_policies();
         assert!(policies.contains(&"lavd"));
         assert!(policies.contains(&"rusty"));
+        assert!(!policies.contains(&"deadline"));
+
+        let mut mgr = SchedExtManager::new();
+        assert!(mgr.set_policy("rusty").is_ok());
+        assert_eq!(mgr.active_policy, "rusty");
+        assert!(mgr.set_policy("deadline").is_err());
+        assert_eq!(mgr.active_policy, "rusty");
     }
 }
