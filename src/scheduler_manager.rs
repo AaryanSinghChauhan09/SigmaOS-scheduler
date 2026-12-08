@@ -5,11 +5,12 @@
 
 use sigmaos_component_core::{ComponentLifecycle, ComponentResult};
 
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Schedule frequency
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ScheduleFrequency {
     Once,
     Hourly,
@@ -42,7 +43,7 @@ impl ScheduleFrequency {
 }
 
 /// Schedule status
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ScheduleStatus {
     Pending,
     Running,
@@ -75,7 +76,7 @@ impl ScheduleStatus {
 }
 
 /// Scheduled task
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ScheduledTask {
     pub id: String,
     pub name: String,
@@ -114,7 +115,7 @@ impl ScheduledTask {
 }
 
 /// Scheduler manager
-#[derive(Debug)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct SchedulerManager {
     tasks: HashMap<String, ScheduledTask>,
     next_task_id: u64,
@@ -254,14 +255,38 @@ impl SchedulerManager {
 
         task.set_status(ScheduleStatus::Running);
 
-        // Simulate task execution
-        task.set_status(ScheduleStatus::Completed);
-        task.last_run = Some(
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_secs(),
-        );
+        // Execute the command for real; record outcome.
+        let status = std::process::Command::new("sh")
+            .arg("-c")
+            .arg(&task.command)
+            .status();
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+        task.last_run = Some(now);
+        match status {
+            Ok(st) if st.success() => {
+                task.set_status(ScheduleStatus::Completed);
+                // Advance next_run by frequency.
+                let delta = match task.frequency {
+                    ScheduleFrequency::Once => return Ok(()),
+                    ScheduleFrequency::Hourly => 3600,
+                    ScheduleFrequency::Daily => 86400,
+                    ScheduleFrequency::Weekly => 604800,
+                    ScheduleFrequency::Monthly => 2592000,
+                };
+                task.next_run = now + delta;
+            }
+            Ok(st) => {
+                task.set_status(ScheduleStatus::Failed);
+                return Err(format!("task {} exited with {}", id, st));
+            }
+            Err(e) => {
+                task.set_status(ScheduleStatus::Failed);
+                return Err(format!("task {} failed to spawn: {e}", id));
+            }
+        }
 
         Ok(())
     }
@@ -272,6 +297,23 @@ impl SchedulerManager {
             .remove(id)
             .ok_or_else(|| format!("Task {} not found", id))?;
         Ok(())
+    }
+
+    /// Iterate all scheduled tasks.
+    pub fn tasks(&self) -> impl Iterator<Item = &ScheduledTask> {
+        self.tasks.values()
+    }
+
+    /// Persist scheduler state as JSON.
+    pub fn save_to(&self, path: impl AsRef<std::path::Path>) -> Result<(), String> {
+        let data = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
+        std::fs::write(path, data).map_err(|e| e.to_string())
+    }
+
+    /// Load persisted scheduler state (does not seed defaults).
+    pub fn load_from(path: impl AsRef<std::path::Path>) -> Result<Self, String> {
+        let data = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+        serde_json::from_str(&data).map_err(|e| e.to_string())
     }
 
     /// Get statistics
@@ -418,10 +460,30 @@ mod tests {
     #[test]
     fn test_run_task() {
         let mut manager = SchedulerManager::new();
-        assert!(manager.run_task("backup").is_ok());
+        let id = manager.create_task(
+            "True Task".to_string(),
+            "/bin/true".to_string(),
+            ScheduleFrequency::Hourly,
+        );
+        assert!(manager.run_task(&id).is_ok());
         assert_eq!(
-            manager.get_task("backup").unwrap().status,
+            manager.get_task(&id).unwrap().status,
             ScheduleStatus::Completed
+        );
+    }
+
+    #[test]
+    fn test_run_task_failure() {
+        let mut manager = SchedulerManager::new();
+        let id = manager.create_task(
+            "Fail Task".to_string(),
+            "/bin/false".to_string(),
+            ScheduleFrequency::Hourly,
+        );
+        assert!(manager.run_task(&id).is_err());
+        assert_eq!(
+            manager.get_task(&id).unwrap().status,
+            ScheduleStatus::Failed
         );
     }
 
