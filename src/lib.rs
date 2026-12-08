@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! SigmaOS Scheduler
 //!
 //! CPU scheduling implementation inspired by Linux kernel CFS and EEVDF

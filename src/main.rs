@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! SigmaOS-scheduler — scheduled-task manager CLI.
 //!
 //! State: $XDG_DATA_HOME/sigmaos/scheduler.json (or --file PATH)
