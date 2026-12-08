@@ -107,10 +107,24 @@ impl EnergyAwareScheduler {
         }
     }
 
-    /// Set current temperature (simulated or from hardware sensor)
+    /// Set current temperature from a caller-provided sensor reading.
     pub fn set_temperature(&mut self, temp_celsius: f32) {
         self.current_temperature_celsius = temp_celsius;
         self.update_thermal_state();
+    }
+
+    /// Refresh `current_temperature_celsius` from the kernel thermal
+    /// zones (`/sys/class/thermal/thermal_zone*/temp`, millidegrees C).
+    /// Returns `true` when a real reading was applied; leaves the
+    /// previous value untouched when no zone is readable.
+    pub fn refresh_temperature(&mut self) -> bool {
+        match read_system_temperature() {
+            Some(t) => {
+                self.set_temperature(t);
+                true
+            }
+            None => false,
+        }
     }
 
     /// Get current CPU frequency
@@ -179,7 +193,30 @@ impl Default for EnergyAwareScheduler {
     }
 }
 
-#[cfg(test)]
+/// Read the first valid temperature from `/sys/class/thermal` zones.
+/// Zone `temp` files report millidegrees Celsius. Returns `None` when
+/// sysfs thermal is unavailable (containers, VMs without zones).
+fn read_system_temperature() -> Option<f32> {
+    let entries = std::fs::read_dir("/sys/class/thermal").ok()?;
+    let mut zones: Vec<_> = entries.flatten().collect();
+    zones.sort_by_key(|e| e.file_name());
+    for zone in zones {
+        let name = zone.file_name();
+        if !name.to_string_lossy().starts_with("thermal_zone") {
+            continue;
+        }
+        let Ok(raw) = std::fs::read_to_string(zone.path().join("temp")) else {
+            continue;
+        };
+        if let Ok(millideg) = raw.trim().parse::<i64>() {
+            if millideg > 0 {
+                return Some(millideg as f32 / 1000.0);
+            }
+        }
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -256,5 +293,19 @@ mod tests {
         assert_eq!(freq, CpuFrequency::Nominal);
         assert_eq!(thermal, ThermalState::Normal);
         assert_eq!(temp, 45.0);
+    }
+
+    #[test]
+    fn test_refresh_temperature_reads_sysfs() {
+        // Must not panic whether or not thermal zones exist; when they do,
+        // the applied temperature must be plausible (> 0 C).
+        let mut eas = EnergyAwareScheduler::new();
+        if read_system_temperature().is_some() {
+            assert!(eas.refresh_temperature());
+            assert!(eas.current_temperature_celsius > 0.0);
+        } else {
+            assert!(!eas.refresh_temperature());
+            assert_eq!(eas.current_temperature_celsius, 45.0);
+        }
     }
 }
