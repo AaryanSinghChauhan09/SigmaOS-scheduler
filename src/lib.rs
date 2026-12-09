@@ -1,4 +1,4 @@
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 //! SigmaOS Scheduler
 //!
 //! CPU scheduling implementation inspired by Linux kernel CFS and EEVDF
@@ -11,6 +11,7 @@ pub mod load_balance;
 pub mod policy;
 pub mod realtime;
 pub mod runqueue;
+#[allow(unsafe_code)] // lock-free MPSC queue + raw ptr copies
 pub mod scheduler;
 pub mod sigmataskscheduler;
 pub mod task;

@@ -116,14 +116,10 @@ impl BoreTask {
 /// Map a nice level [−20, +19] to a CPU-weight value (same as CFS).
 pub fn bore_nice_to_weight(nice: i8) -> u64 {
     const WEIGHT_TABLE: [u64; 40] = [
-        /* -20 */ 88761, 71755, 56483, 46273, 36291,
-        /* -15 */ 29154, 23254, 18705, 14949, 11916,
-        /* -10 */  9548,  7620,  6100,  4904,  3906,
-        /*  -5 */  3121,  2501,  1991,  1586,  1277,
-        /*   0 */  1024,   820,   655,   526,   423,
-        /*   5 */   335,   272,   215,   172,   137,
-        /*  10 */   110,    87,    70,    56,    45,
-        /*  15 */    36,    29,    23,    18,    15,
+        /* -20 */ 88761, 71755, 56483, 46273, 36291, /* -15 */ 29154, 23254, 18705,
+        14949, 11916, /* -10 */ 9548, 7620, 6100, 4904, 3906, /*  -5 */ 3121, 2501, 1991,
+        1586, 1277, /*   0 */ 1024, 820, 655, 526, 423, /*   5 */ 335, 272, 215, 172,
+        137, /*  10 */ 110, 87, 70, 56, 45, /*  15 */ 36, 29, 23, 18, 15,
     ];
     let idx = (nice.clamp(-20, 19) + 20) as usize;
     WEIGHT_TABLE[idx]
@@ -160,16 +156,12 @@ pub fn bore_penalty(burst_score: u64) -> u64 {
         // Penalty path
         let excess = burst_score.saturating_sub(BURST_PENALTY_THRESHOLD_NS);
         // Scale: excess * BURST_PENALTY_SCALE >> BURST_SCORE_SHIFT
-        let raw = excess
-            .saturating_mul(BURST_PENALTY_SCALE)
-            >> BURST_SCORE_SHIFT;
+        let raw = excess.saturating_mul(BURST_PENALTY_SCALE) >> BURST_SCORE_SHIFT;
         raw.min(MAX_BURST_PENALTY_NS)
     } else {
         // Boost path: reward tasks well below the threshold
         let deficit = BURST_PENALTY_THRESHOLD_NS.saturating_sub(burst_score);
-        let raw = deficit
-            .saturating_mul(NICE_LATENCY_WEIGHT)
-            >> BURST_SCORE_SHIFT;
+        let raw = deficit.saturating_mul(NICE_LATENCY_WEIGHT) >> BURST_SCORE_SHIFT;
         raw.min(MAX_BURST_BOOST_NS)
     }
 }
@@ -193,7 +185,10 @@ pub fn bore_task_tick(task: &mut BoreTask, delta_ns: u64) {
 
     // Weight-scaled vruntime advance
     let delta_vrt = if task.weight > 0 {
-        delta_ns.saturating_mul(NICE_0_WEIGHT) / task.weight
+        delta_ns
+            .saturating_mul(NICE_0_WEIGHT)
+            .checked_div(task.weight)
+            .unwrap_or(u64::MAX)
     } else {
         delta_ns
     };
@@ -226,8 +221,7 @@ impl BoreRunQueue {
 
     /// Sort the queue by effective vruntime (ascending).
     fn sort(&mut self) {
-        self.tasks
-            .sort_by_key(|t| t.effective_vruntime());
+        self.tasks.sort_by_key(|t| t.effective_vruntime());
     }
 
     /// Number of runnable tasks.
@@ -296,6 +290,12 @@ pub fn bore_advance_clock(rq: &mut BoreRunQueue, delta_ns: u64) {
 // Unit tests
 // ──────────────────────────────────────────────────────────
 
+impl Default for BoreRunQueue {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[cfg(test)]
 #[cfg(test)]
 mod tests {
@@ -320,7 +320,7 @@ mod tests {
 
     #[test]
     fn test_penalty_increases_with_burst() {
-        let p_low  = bore_penalty(BURST_PENALTY_THRESHOLD_NS + 1_000_000);
+        let p_low = bore_penalty(BURST_PENALTY_THRESHOLD_NS + 1_000_000);
         let p_high = bore_penalty(BURST_PENALTY_THRESHOLD_NS + 50_000_000);
         assert!(p_high > p_low, "Higher burst should incur larger penalty");
     }
@@ -328,15 +328,19 @@ mod tests {
     #[test]
     fn test_penalty_capped_at_max() {
         let p = bore_penalty(u64::MAX / 2);
-        assert!(p <= MAX_BURST_PENALTY_NS,
-            "Penalty must be capped at MAX_BURST_PENALTY_NS");
+        assert!(
+            p <= MAX_BURST_PENALTY_NS,
+            "Penalty must be capped at MAX_BURST_PENALTY_NS"
+        );
     }
 
     #[test]
     fn test_boost_capped_at_max() {
         let b = bore_penalty(0);
-        assert!(b <= MAX_BURST_BOOST_NS,
-            "Boost must be capped at MAX_BURST_BOOST_NS");
+        assert!(
+            b <= MAX_BURST_BOOST_NS,
+            "Boost must be capped at MAX_BURST_BOOST_NS"
+        );
     }
 
     // ── effective_vruntime ordering ──────────────────────────
@@ -370,16 +374,22 @@ mod tests {
     #[test]
     fn test_burst_score_ema_decay() {
         let score = 8_000_000_u64; // 8 ms
-        // If burst_time is 0, score should decay
+                                   // If burst_time is 0, score should decay
         let new_score = bore_update_burst_score(score, 0);
-        assert!(new_score < score, "Burst score should decay when burst_time=0");
+        assert!(
+            new_score < score,
+            "Burst score should decay when burst_time=0"
+        );
     }
 
     #[test]
     fn test_burst_score_ema_increases_with_burst() {
         let score = 0_u64;
         let new_score = bore_update_burst_score(score, 16_000_000); // 16 ms burst
-        assert!(new_score > score, "Burst score should grow when burst is added");
+        assert!(
+            new_score > score,
+            "Burst score should grow when burst is added"
+        );
     }
 
     // ── bore_task_tick ───────────────────────────────────────
@@ -389,7 +399,10 @@ mod tests {
         let mut task = BoreTask::new(1, 0);
         let vrt_before = task.vruntime;
         bore_task_tick(&mut task, 1_000_000); // 1 ms tick
-        assert!(task.vruntime > vrt_before, "vruntime must increase after tick");
+        assert!(
+            task.vruntime > vrt_before,
+            "vruntime must increase after tick"
+        );
     }
 
     #[test]
@@ -444,7 +457,7 @@ mod tests {
     fn test_nice_weight_ordering() {
         // Higher priority (lower nice) should have higher weight
         assert!(bore_nice_to_weight(-20) > bore_nice_to_weight(0));
-        assert!(bore_nice_to_weight(0)  > bore_nice_to_weight(19));
+        assert!(bore_nice_to_weight(0) > bore_nice_to_weight(19));
     }
 
     #[test]

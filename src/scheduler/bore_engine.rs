@@ -6,7 +6,6 @@
 //! - Applies dynamic `burst_penalty` to virtual runtime (`vruntime`)
 //! - Guarantees sub-millisecond scheduling latency for interactive Wayland & audio tasks
 
-#![no_std]
 extern crate alloc;
 
 use alloc::collections::BTreeMap;
@@ -113,6 +112,12 @@ impl BoreSchedulerEngine {
             task.vruntime = task.vruntime.saturating_add(run_quantum_ns);
             self.current_time_ns += run_quantum_ns;
         }
+    }
+}
+
+impl Default for BoreSchedulerEngine {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

@@ -2,6 +2,8 @@
 // Bounded multi-level priority queue scheduler, CPU affinity manager
 
 pub mod affinity;
+pub mod bore;
+pub mod bore_engine;
 pub mod core;
 pub mod cpuidle;
 pub mod distro_schedulers;
