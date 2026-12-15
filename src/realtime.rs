@@ -95,9 +95,6 @@ impl RealtimeScheduler {
     /// Check if should preempt current task
     pub fn check_preempt_curr(&self, task: &Task) -> bool {
         // Real-time tasks always preempt normal tasks
-        if task.is_realtime() {
-            return true;
-        }
-        false
+        task.is_realtime()
     }
 }
