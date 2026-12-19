@@ -1,6 +1,6 @@
 ---
 name: sigmaos-scheduler-maintenance
-description: Maintain SigmaOS-scheduler (system): CPU scheduling implementation for SigmaOS inspired by Linux kernel CFS and EEVDF
+description: "Maintain SigmaOS-scheduler (system): CPU scheduling implementation for SigmaOS inspired by Linux kernel CFS and EEVDF"
 ---
 
 # SigmaOS-scheduler Maintenance & Parity Skill
