@@ -4,7 +4,7 @@ CPU scheduling implementation for SigmaOS inspired by Linux kernel CFS and EEVDF
 
 ## Component contract
 
-- **Provides:** component
+- **Provides:** `sigmaos-scheduler`
 - **Maturity:** Implemented
 - **Language:** rust
 
