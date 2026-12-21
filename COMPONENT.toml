@@ -7,7 +7,7 @@ description = "CPU scheduling implementation for SigmaOS inspired by Linux kerne
 upstream = []
 
 [contract]
-provides = ["component"]
+provides = ["sigmaos-scheduler"]
 depends_on = []
 
 [maturity]
