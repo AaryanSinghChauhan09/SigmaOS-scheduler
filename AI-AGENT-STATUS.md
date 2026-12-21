@@ -8,7 +8,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-scheduler
 - **Description:** CPU scheduling implementation for SigmaOS inspired by Linux kernel CFS and EEVDF
-- **Implementation:** Rust crate — 33 source file(s), ~8863 LOC
+- **Implementation:** Rust — 34 source file(s), ~8874 LOC + 1 shell script(s), ~79 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 3
 - **Last commit:** docs(wiki): remove stray .bak migration artifacts (2026-12-20)
