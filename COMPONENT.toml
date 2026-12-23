@@ -4,6 +4,7 @@ tier = 2
 stability = "beta"
 language = "rust"
 description = "CPU scheduling implementation for SigmaOS inspired by Linux kernel CFS and EEVDF"
+license = "GPL-3.0-or-later"
 upstream = []
 
 [contract]
