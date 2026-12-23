@@ -11,7 +11,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 - **Implementation:** Rust — 34 source file(s), ~8874 LOC + 1 shell script(s), ~79 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 3
-- **Last commit:** docs: normalize provides formatting to generator convention (2026-12-22)
+- **Last commit:** docs: align README license with GPL-3.0-or-later LICENSE (2026-12-23)
 - **Working tree:** clean
 
 ## Connection status
